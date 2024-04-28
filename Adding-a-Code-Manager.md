@@ -39,7 +39,7 @@ For this example, we would also need `templates/asm/template_main_riscv` and `te
 add     x_T_REG_MAX_T_,x1,x2
 ```
 
-Adding these files would immediately allow us to run:
+Adding these two files would immediately allow us to run:
 
 - `m_code_manager asm project riscv --bit64`
 - `m_code_manager assembly project x86`
