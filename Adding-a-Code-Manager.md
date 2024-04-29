@@ -4,6 +4,11 @@ The automation heavily relies on naming conventions, both for file names and for
 
 # File Structure
 
+The repo contains two directories in which new code manager code is supposed to go. One of them contains all language-specific code managers, the other one contains all templates that any code manager might use. There are ideas to also allow a local file location outside the repo, but nothing is done in that direction at this point.
+
+* `codemanager` - language-specific code managers, with the naming convention `<lang>_code_manager.py`
+* `templates` - subdirectories for each language, with the naming convention `<lang>/template_<template_identifier>`
+
 # Framework/Implementation
 
 The easiest way of showcasing might be explaining an example, something like a "minimum working code manager". Suppose we wanted to add a code manager for assembly language, because why wouldn't you? (whichever assembly language you like most, or just a generic code manager) Anyways, according to the file structure, the necessary file would be `codemanager/asm_code_manager.py` (I'll make the language identifier 'asm' instead of 'assembly' for the sake of laziness). That file could look like that:
@@ -41,8 +46,8 @@ add     x_T_REG_MAX_T_,x1,x2
 
 Adding these two files would immediately allow us to run:
 
-- `m_code_manager asm project riscv --bit64`
-- `m_code_manager assembly project x86`
+* `m_code_manager asm project riscv --bit64`
+* `m_code_manager assembly project x86`
 
 So what happens here in detail and why?
 * `import code_manager` - the obvious one (you wouldn't need it at this point, but the `codemanager` directory is also added to the python path by `main.py`)
