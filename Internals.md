@@ -1,0 +1,1 @@
+This page outlines a few of the internal concepts, in order to make reading the code easier and a little more straightforward.
