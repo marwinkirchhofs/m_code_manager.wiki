@@ -1,6 +1,8 @@
 # Roadmap
 Future Features
 
+- make the documentation available locally as a subrepo of the project repo, alongside with a target/scripting to convert it into a pdf
+
 # Todo
 Questions to fix with the current feature set
 
