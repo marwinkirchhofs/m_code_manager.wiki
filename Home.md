@@ -7,7 +7,7 @@ This project is both a framework and a collection of workflows. However, the res
 * documentation per code manager - the workflow and project structure for every implemented language-specific code manager  
   where to find:
     * short descriptions per command/subcommand - `-h/--help` cli messages
-    * language-specific project structure/workflow - language-specific git wiki entry
+    * language-specific project structure/workflow - language-specific wiki page
 * how to add a language-specific code manager (for your own purpose or as a future PR)
   where to find: [corresponding wiki page](https://github.com/marwinkirchhofs/m_code_manager/wiki/Adding-a-Code-Manager)
 * how to contribute/how the code works - overview on the internal code flow, meant to make reading the code a little more straightforward  
