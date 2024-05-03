@@ -9,8 +9,6 @@ This project is both a framework and a collection of workflows. However, the res
     * short descriptions per command/subcommand - `-h/--help` cli messages
     * language-specific project structure/workflow - language-specific git wiki entry
 * how to add a language-specific code manager (for your own purpose or as a future PR)
-  where to find: corresponding wiki page (TODO: once it exists, link to that, if possible)
+  where to find: [corresponding wiki page](https://github.com/marwinkirchhofs/m_code_manager/wiki/Adding-a-Code-Manager)
 * how to contribute/how the code works - overview on the internal code flow, meant to make reading the code a little more straightforward  
-  where to find: wiki page
-
-(Future:) This wiki does not only contain information on how the code works, but also on how to use the project. For that reason, it might be nice for some to also have the documentation available locally. For that purpose, the git repo to edit the documentation is added to the main repo as a subrepo in `doc`. It can be built (and retrieved, if it is not there) by running `make doc`.
+  where to find: [wiki page](https://github.com/marwinkirchhofs/m_code_manager/wiki/Internals)
