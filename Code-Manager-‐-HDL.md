@@ -34,6 +34,7 @@ planned features:
 - All rtl source files need to reside directly in the `rtl` directory. It is planned to implement support for subdirectories as well in the near future.
 - The `xip_ctrl` command currently only has Verilog/SystemVerilog support, but not VHDL.
 - For the `project` command, currently only `xilinx` is implemented. The `lattice` option exists for testing the functionality of the subcommand argparsing automation, and as a reminder for myself to dive into non-Xilinx FPGAs at some point.
+- for interaction with FPGA targets, the generated code only supports local (USB-connected) devices at this point.
 
 # Generated Project Environment
 
@@ -49,8 +50,8 @@ The directory and file structure is as follows:
 - `hw_build_log` - reports from vivado implementation steps, if the steps are invoked via the [generated environment functionalities](https://github.com/marwinkirchhofs/m_code_manager/wiki/Code-Manager-%E2%80%90-HDL/_edit#makevivado-commands)
 - `hw_export` - directory for holding exported versions of hardware build artifacts
 - `rtl` - source directory for RTL files
-- `scripts` - directory for auto-generated scripts (mostly tcl and python)
-- `sim` - directory to hold simulation-specific scripts. After generating, that is only a simulation makefile. A common usecase would be a simulation that incorporates scripted generation of test vectors, which by the help of this directory can be separated from the testbench code.
+- `scripts` - directory for auto-generated scripts (mostly tcl and python). Feel free to add whatever scripting your project needs, or to extend these files.
+- `sim` - directory to hold simulation-specific scripts and artifacts. After generating, that is only a simulation makefile. A common usecase would be a simulation that incorporates scripted generation of test vectors, which by the help of this directory can be separated from the testbench code. Another example are the verilator build artifacts, for which a subdirectory will be created here.
 - `tb` - testbenches for RTL modules
 - `xips` - tcl dictionary RTL descriptions for the generated scripting environment. Every file in this directory that matches `xips_*.tcl` will be interpreted as containing xilinx IP descriptions. The code manager `project` command generates the example file `xips/xips_user.tcl` which gives the required dictionary format.
 
@@ -60,8 +61,8 @@ The directory and file structure is as follows:
 
 - project management
     - `project` - create or update vendor tool project
-    - `open`/`open_gui`
-    - `xips`/`xip_ctrl`
+    - `open`/`open_gui` - open the vivado project, either in cli or in gui mode
+    - `xips`/`xip_ctrl` - generate any required xilinx debug cores, by invoking the code manager [xip_ctrl](https://github.com/marwinkirchhofs/m_code_manager/wiki/Code-Manager-%E2%80%90-HDL/_edit#xip_ctrl) command. I know that this violates my own rule of not invoking `m_code_manager` from within any generated code, it is on the roadmap to be fixed in the future.
 - coding
     - `lint`/`vl_lint` - invokes an RTL code linter (currently, verilator linting is the only supported one)
 - simulation
@@ -71,9 +72,9 @@ The directory and file structure is as follows:
     - `vl_start_gui` - after successful verilator simulation, open the waveform output in gtkwave (gtkwave is invoked such that it auto-saves the waveform configuration and loads the last one)
     - `build` - run hardware build (currently has bugs in combination with xilinx IP generation/build - revert to running synthesis, implemenation and bitstream generation from within the open vivado project and then export the generated hardware files using `make manage_hw_builds`)
     - `manage_hw_builds` - manage hardware build versions
-- run
-    - `run`
-    - `program_fpga`
+- run (the functionality separation between these two commands might be revised once xilinx SDK support is implemented)
+    - `program_fpga` - flash the FPGA with the hardware version configured in `project_config.json`
+    - `run` - alias to `run_hw_ctrl`, which connects to an auto-generated VIO core on a **programmed** FPGA
 
 ### Vivado/Vitis
 
@@ -122,8 +123,8 @@ As a quick reference, the following table provides an overview of the commands t
 
 | Command | subcommands | Action |
 | --- | --- | --- |
-| project | xilinx, lattice | create a new project for the specific vendor toolchain or act on an existing one |
-| config | | update (or create) project variables like the synthesis and simulation top level module or the hardware part |
+| project | xilinx, lattice | create a new project environment for the specific vendor toolchain, or act on an existing one |
+| config | | update (or create) project environment variables like the synthesis and simulation top level module or the hardware part |
 | xip_ctrl | | automatically generate xilinx debug cores (see command details) |
 
 ## Details
