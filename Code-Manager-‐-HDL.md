@@ -1,12 +1,89 @@
+About Xilinx tools: The flow defaults to Vivado, but assuming that the commands are the same, it should generally work with Vitis as well (untested). I have never used ISE, so I cannot make any statement about that. For the sake of simplicity, I'll use 'Vivado' as a synonym for 'Xilinx tool' in this documentation, because that is what I have tested and what I still expect to be the most commonly used tool.
+
+Tested with:
+- Xilinx Vivado 2019.1
+- Verilator 5.022
+- gtkwave 3.3.118
+- Python 3.10
+
 # Concept/Workflow
+
+From a high level perspective, the code manager offers the following features:
+
+- generate and manage/update an FPGA toolchain project
+    - top module for hardware build
+    - part and board part definition
+    - open tool cli/gui loading project-management commands - for example to read source files or generate described vendor-specific IPs
+- xilinx IP generation for integration in RTL code, based on simplified tcl dictionaries
+- third-party RTL simulation (currently implemented: verilator)
+- load board-specific universal constraints file from local database
+- full project creation, simulation, build and run make flow
+- automatic generation and integration of Xilinx debug cores (ILA/VIO) based on [signal definitions in modules](https://github.com/marwinkirchhofs/m_code_manager/wiki/Code-Manager-%E2%80%90-HDL/_edit#xip_ctrl)
+    - scripting environment for connecting to auto-generated VIO cores
+
+planned features:
+
+- generating and updating module instantiation code
+- VHDL support for all features that are currently SystemVerilog-only
+- git status for exported hardware versions (such that the code/repo status which belongs to a hardware version is reproducible)
+- integration of Xilinx SDK features (at least standalone application, not sure yet about embedded Linux)
 
 ## Requirements and Limitations
 
+- Since there is no support yet for Xilinx SDK integration, I assume that the generated project/environment "as is" can not handle Zynq devices, because afaik those need the PS to at least start up (untested).
 - All rtl source files need to reside directly in the `rtl` directory. It is planned to implement support for subdirectories as well in the near future.
-- The `xip_ctrl` command currently only has Verilog/SystemVerilog support, but not VHDL. VHDL support is part of the roadmap.
-- For the `project` command, currently only `xilinx` is implemented. The lattice option exists for testing the functionality of the subcommand argparsing automation, and as a reminder for myself to dive into non-Xilinx FPGAs at some point.
+- The `xip_ctrl` command currently only has Verilog/SystemVerilog support, but not VHDL.
+- For the `project` command, currently only `xilinx` is implemented. The `lattice` option exists for testing the functionality of the subcommand argparsing automation, and as a reminder for myself to dive into non-Xilinx FPGAs at some point.
 
-# Commands
+## Make/Vivado commands
+
+The generated project is makefile-driven. Next to that, the generated scripts contain tcl commands that are accessible from within Vivado/Vitis if the project is opened via the according make command
+
+### make
+
+- project management
+    - `project` - create or update vendor tool project
+    - `open`/`open_gui`
+    - `xips`/`xip_ctrl`
+- `lint`/`vl_lint`
+- simulation
+    - `sim` - generic target to link to the simulator target of your choice (default is `vl_sim`)
+    - `vl_sim` - run verilator build and simulation for the current `sim_top` module in the project configuration (`config` command)
+- build
+    - `vl_start_gui` - after successful verilator simulation, open the waveform output in gtkwave (gtkwave is invoked such that it auto-saves the waveform configuration and loads the last one)
+    - `build` - run hardware build (currently has bugs in combination with xilinx IP generation/build - revert to running synthesis, implemenation and bitstream generation from within the open vivado project and then export the generated hardware files using `make manage_hw_builds`)
+    - `manage_hw_builds` - manage hardware build versions
+- run
+    - `run`
+    - `program_fpga`
+
+### Vivado/Vitis
+
+### VIO ctrl
+
+Connecting to (one of the) [generated VIO cores](https://github.com/marwinkirchhofs/m_code_manager/wiki/Code-Manager-%E2%80%90-HDL/_edit#xip_ctrl) happens from a separate terminal (see `make` commands). From within the invoked Vivado command line instance, generic read/write commands are available as follows. Assuming that the connected VIO was derived from the following signal definitions:
+
+```v
+logic                           vio_ctrl_clk;
+logic   [1:0]                   vio_ctrl_in_switches;   // radix=binary
+logic   [3:0]                   vio_ctrl_out_red_leds;  // radix=hex init=1
+```
+we can access the fields as follows:
+```tcl
+mcm_vio_read switches
+mcm_vio_read red_leds
+mcm_vio_write red_leds a
+mread switches
+mwrite red_leds 8
+```
+
+`mread/mwrite` are aliases to `mcm_vio_read/mcm_vio_write`.
+
+The respective tcl file is `scripts/vio_ctrl.tcl`. If you want a more sophisticated interface, it is recommended to add it to this file, relying on the `mcm_vio_read/write` API. Examples are provided at the bottom of the file.
+
+It works best if your hardware is connected before you run `make run_hw_ctrl` (only local connections are supported, I think). Upon loading, the script initializes the internal connection to the vivado hw server, then to the debug core, and initializes some script-wide objects. If you first started the script and then connected the hardware, try running `mcm_vio_init`.
+
+# Code Manager Commands
 
 ## Overview
 
@@ -102,3 +179,10 @@ A few properties of how that flow is implemented:
 (all arguments are optional)
 * `--target <target>` - specify the target module on which the command should operate (module name, not file name, but again, the module name is expected to follow the file name). You need to be in the project top level directory, and the module file needs to reside in a valid project rtl location. If `target` is not specified, the current top module is chosen as specified in the `project_config.json`.
 * `--print_signal_formats` - if this argument is present, instead of performing any operations, the command only prints out the signal naming convention for debug core signals. That's handy if you have forgotten them and it should often be quicker than looking them up in the wiki.
+
+## Random Usage Notes
+
+Some notes which I thought might be useful on how one can use the code manager (or how I use it), that didn't really fit anywhere else:
+
+- the `project` is set up in a way that it always prompts you per file before overwriting it. So suppose you didn't have the correct board universal constraints file ready when creating a project, or you switched to a different board and now you want to load the constraints file for that board. From within the existing project, you can just run `project ...` again with the `--board ...` option, and decline touching any of the existing files. That will get you the constraint file, if it is present (the constraint file gets not (yet) loaded when setting a new board via the `config` command)
+- slight dependency errors can occur when creating the project via `make project` and some project properties are already or not yet set up. The project will still be generated, just not fully configured. I haven't put the time into clearing all of that and carefully understanding which combinatios work out-of-the-box and which don't. Try completing/updating the configuration via the code manager's `config` command, and then run `make project` again. That mostly did it for me.
